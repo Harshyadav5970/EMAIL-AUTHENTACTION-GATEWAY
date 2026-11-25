@@ -1,0 +1,15 @@
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@example-corp.org header.s=s2026 header.b=AbCd1234;
+       spf=pass (google.com: domain of bounce@example-corp.org designates 203.0.113.10 as permitted sender) smtp.mailfrom=bounce@example-corp.org;
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=example-corp.org
+Received-SPF: pass (google.com: domain of bounce@example-corp.org designates 203.0.113.10 as permitted sender) client-ip=203.0.113.10;
+Received: from mail.example-corp.org (mail.example-corp.org. [203.0.113.10])
+        by mx.google.com with ESMTPS id k19-20020a05620a;
+        Wed, 25 Nov 2026 09:30:00 -0000
+From: Example Corp Billing <billing@example-corp.org>
+To: customer@gmail.com
+Subject: Monthly Invoice #INV-2026-11
+Date: Wed, 25 Nov 2026 09:29:58 +0000
+Message-ID: <inv-2026-11@example-corp.org>
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=example-corp.org; s=s2026;
+        h=from:to:subject:date:message-id; bh=47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=; b=placeholder

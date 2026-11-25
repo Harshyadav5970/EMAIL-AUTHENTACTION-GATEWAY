@@ -1,0 +1,9 @@
+From: "CEO Office" <ceo@example-corp.org>
+To: finance@trusted-partner.net
+Reply-To: urgent-wire@attacker-mail.xyz
+Subject: Urgent Vendor Payment Approval
+Date: Wed, 25 Nov 2026 10:15:00 +0000
+Message-ID: <fake-9918@attacker-mail.xyz>
+Received: from relay.attacker-mail.xyz ([192.0.2.200]) by mx-gw.example-corp.org with ESMTP; Wed, 25 Nov 2026 10:15:02 +0000
+
+Please process $48,500 immediately to our updated vendor account.

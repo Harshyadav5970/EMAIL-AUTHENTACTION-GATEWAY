@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Email Authentication Gateway — SPF · DKIM · DMARC</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="shield-badge">SEC</div>
+      <div>
+        <h1>Email Authentication Gateway</h1>
+        <p class="subtitle">SPF (RFC 7208) · DKIM (RFC 6376) · DMARC (RFC 7489) Analyzer &amp; Policy Console</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="analyzer">Header Analyzer</button>
+      <button class="tab" data-tab="simulator">Gateway Simulator</button>
+      <button class="tab" data-tab="dns">DNS &amp; Policy Manager</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: HEADER & EMAIL ANALYZER -->
+    <section id="tab-analyzer" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Raw Email / Header Input</h2>
+            <div class="inline-controls">
+              <select id="sampleSelect">
+                <option value="">Load sample preset...</option>
+              </select>
+              <button id="loadSampleBtn" class="btn secondary">Load</button>
+            </div>
+          </div>
+
+          <textarea id="rawEmailInput" rows="16" placeholder="Paste raw email headers or full .eml message here..."></textarea>
+
+          <div class="form-row">
+            <label>
+              Client IP (optional override)
+              <input id="clientIpInput" type="text" placeholder="e.g. 203.0.113.10 (auto-inferred if blank)" />
+            </label>
+            <label>
+              MAIL FROM (optional override)
+              <input id="mailFromInput" type="text" placeholder="e.g. bounce@example-corp.org" />
+            </label>
+            <label>
+              DNS Resolution Mode
+              <select id="dnsModeSelect">
+                <option value="local">Local Lab Zone (Demo)</option>
+                <option value="live">Local + Live DNS (DoH)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="actions">
+            <button id="analyzeBtn" class="btn primary">Analyze &amp; Verify Authentication</button>
+            <button id="clearBtn" class="btn secondary">Clear</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Authentication Verdict</h2>
+            <span id="verdictBadge" class="badge neutral">AWAITING INPUT</span>
+          </div>
+
+          <div id="analysisEmpty" class="empty-state">
+            Paste a raw email header or select a sample preset, then click <strong>Analyze &amp; Verify Authentication</strong>.
+          </div>
+
+          <div id="analysisResults" class="hidden">
+            <div class="metric-strip">
+              <div class="metric">
+                <span class="label">SPF</span>
+                <span id="spfBadge" class="badge neutral">-</span>
+              </div>
+              <div class="metric">
+                <span class="label">DKIM</span>
+                <span id="dkimBadge" class="badge neutral">-</span>
+              </div>
+              <div class="metric">
+                <span class="label">DMARC</span>
+                <span id="dmarcBadge" class="badge neutral">-</span>
+              </div>
+              <div class="metric">
+                <span class="label">Risk Score</span>
+                <span id="riskScoreVal" class="risk-val">0 / 100</span>
+              </div>
+            </div>
+
+            <div class="identity-box">
+              <div><strong>From:</strong> <code id="resFrom">-</code></div>
+              <div><strong>Return-Path / MAIL FROM:</strong> <code id="resMailFrom">-</code></div>
+              <div><strong>Client IP:</strong> <code id="resClientIp">-</code></div>
+              <div><strong>Subject:</strong> <span id="resSubject">-</span></div>
+              <div><strong>Gateway Action:</strong> <span id="resAction">-</span></div>
+            </div>
+
+            <h3>DMARC Alignment Matrix</h3>
+            <div class="alignment-grid">
+              <div class="align-card" id="spfAlignCard">
+                <div class="align-title">SPF Identifier Alignment</div>
+                <div class="align-status" id="spfAlignStatus">-</div>
+                <p id="spfAlignDetail" class="muted"></p>
+              </div>
+              <div class="align-card" id="dkimAlignCard">
+                <div class="align-title">DKIM Identifier Alignment</div>
+                <div class="align-status" id="dkimAlignStatus">-</div>
+                <p id="dkimAlignDetail" class="muted"></p>
+              </div>
+            </div>
+
+            <h3>Security Findings</h3>
+            <ul id="findingsList" class="findings-list"></ul>
+
+            <h3>Generated RFC 8601 Authentication-Results</h3>
+            <pre id="authResultsOut" class="code-box"></pre>
+
+            <details>
+              <summary>Detailed SPF Trace, DKIM Signatures &amp; Received Hops</summary>
+              <div id="technicalDetails" class="tech-details"></div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GATEWAY SIMULATOR -->
+    <section id="tab-simulator" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Outgoing Signer &amp; Inbound Gateway Test</h2>
+          <div class="form-row">
+            <label>
+              Header From
+              <input id="simFrom" type="text" value="security@example-corp.org" />
+            </label>
+            <label>
+              Envelope MAIL FROM
+              <input id="simMailFrom" type="text" value="security@example-corp.org" />
+            </label>
+          </div>
+          <div class="form-row">
+            <label>
+              To
+              <input id="simTo" type="text" value="employee@trusted-partner.net" />
+            </label>
+            <label>
+              Sending Client IP
+              <input id="simIp" type="text" value="203.0.113.10" />
+            </label>
+          </div>
+          <label>
+            Subject
+            <input id="simSubject" type="text" value="Quarterly Security Briefing" />
+          </label>
+          <label>
+            Message Body
+            <textarea id="simBody" rows="6">Please verify your MFA tokens before Friday.</textarea>
+          </label>
+          <div class="checkbox-row">
+            <label><input id="simSignDkim" type="checkbox" checked /> Sign outgoing email with DKIM (s2026)</label>
+            <label><input id="simTamper" type="checkbox" /> Simulate attacker body tampering in transit</label>
+          </div>
+          <div class="actions">
+            <button id="simulateBtn" class="btn primary">Send &amp; Inspect at Gateway</button>
+            <button id="simAttackBtn" class="btn danger">Preset: Spoofing Attack</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Gateway Inspection Output</h2>
+            <span id="simVerdictBadge" class="badge neutral">READY</span>
+          </div>
+          <p id="simSummary" class="muted">Run a simulation to inspect the DKIM-signed message and inbound Authentication-Results.</p>
+          <h3>Signed / Transmitted Raw Email</h3>
+          <pre id="simSignedOut" class="code-box small-pre"></pre>
+          <h3>Gateway Stamped Message</h3>
+          <pre id="simStampedOut" class="code-box small-pre"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DNS & POLICY MANAGER -->
+    <section id="tab-dns" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Domain Policy Controls (<span id="activeDomainLabel">example-corp.org</span>)</h2>
+
+          <div class="policy-section">
+            <h3>1. SPF Configuration (Authorized IPs)</h3>
+            <label>
+              Authorized IPv4 CIDRs (comma-separated)
+              <input id="spfIpsInput" type="text" value="203.0.113.10/32, 198.51.100.0/24" />
+            </label>
+            <div class="form-row">
+              <label>
+                Includes (comma-separated)
+                <input id="spfIncludesInput" type="text" placeholder="e.g. _spf.trusted-partner.net" />
+              </label>
+              <label>
+                All Qualifier
+                <select id="spfAllSelect">
+                  <option value="-">-all (Hard Fail)</option>
+                  <option value="~">~all (SoftFail)</option>
+                  <option value="?">?all (Neutral)</option>
+                </select>
+              </label>
+            </div>
+            <button id="updateSpfBtn" class="btn secondary">Publish SPF Record</button>
+          </div>
+
+          <div class="policy-section">
+            <h3>2. DKIM Key Generation &amp; Rotation (RSA-2048)</h3>
+            <div class="form-row">
+              <label>
+                New DKIM Selector
+                <input id="dkimSelectorInput" type="text" value="s2026b" />
+              </label>
+              <div class="align-end">
+                <button id="rotateDkimBtn" class="btn secondary">Generate RSA-2048 Key &amp; Publish DNS</button>
+              </div>
+            </div>
+            <div id="dkimRotateStatus" class="muted"></div>
+          </div>
+
+          <div class="policy-section">
+            <h3>3. DMARC Lifecycle (Monitoring → Enforcement)</h3>
+            <div class="form-row">
+              <label>
+                Policy (p=)
+                <select id="dmarcPolicySelect">
+                  <option value="none">p=none (Monitoring)</option>
+                  <option value="quarantine">p=quarantine (Spam/Quarantine)</option>
+                  <option value="reject">p=reject (Block Spoofing)</option>
+                </select>
+              </label>
+              <label>
+                DKIM Alignment (adkim=)
+                <select id="dmarcAdkimSelect">
+                  <option value="r">r (Relaxed)</option>
+                  <option value="s">s (Strict)</option>
+                </select>
+              </label>
+              <label>
+                SPF Alignment (aspf=)
+                <select id="dmarcAspfSelect">
+                  <option value="r">r (Relaxed)</option>
+                  <option value="s">s (Strict)</option>
+                </select>
+              </label>
+              <label>
+                Percentage (pct=)
+                <input id="dmarcPctInput" type="number" min="0" max="100" value="100" />
+              </label>
+            </div>
+            <button id="updateDmarcBtn" class="btn primary">Update DMARC Policy</button>
+            <div id="rolloutBox" class="rollout-box"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Published DNS Zone (BIND Format) &amp; RUA Report</h2>
+          <h3>BIND Zone Export</h3>
+          <pre id="bindZoneOut" class="code-box"></pre>
+          <h3>DMARC Aggregate Report (RUA XML)</h3>
+          <pre id="ruaXmlOut" class="code-box small-pre"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
